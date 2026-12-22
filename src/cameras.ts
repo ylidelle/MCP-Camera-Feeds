@@ -627,14 +627,16 @@ Giraffes share a sweeping East Africa savanna habitat with rhinos, antelope, and
     id: 'sdp-platypus',
     name: 'Platypus Cam (San Diego Safari Park)',
     url: 'https://zoo.sandiegozoo.org/cams/platypus-cam',
-    description: 'San Diego Zoo Safari Park — the only platypuses outside Australia',
+    description: 'San Diego Zoo Safari Park — the only zoo outside Australia with a platypus',
     strategy: 'camzone',
     switchNote:
       '🕐 Platypuses are most active in darkness — their habitat runs on a reversed light cycle, so the cam is often dim. ' +
       'Daytime in San Diego (nighttime in Manila) is your best window.',
     info: `
 ## Platypus Cam — San Diego Zoo Safari Park
-**Birpi** and **Eve** are the only platypuses on exhibit anywhere outside Australia.
+**Birrarung** ("Birra", male, came from Taronga Zoo Sydney in 2019 aged 8) is the platypus to look for. He was still here on 2026-11-13.
+His companion **Eve** died on 2026-03-18, aged 21, after pneumonia, with her carer beside her.
+From a keeper's 2019 diary: the leafy branches in the pool are fresh eucalyptus they put in, and Birra likes to hang out in them; the lights go down around 9 am in San Diego (about 01:00 Manila in their winter); after that is the time to look. Lit means he is probably asleep.
 
 ### Species notes
 - Egg-laying mammal, duck bill, beaver tail, venomous ankle spurs (males) — evolution's greatest mashup
