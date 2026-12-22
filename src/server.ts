@@ -21,8 +21,19 @@ export function createServer(): Server {
       {
         name: 'take_snapshot',
         description:
-          'Navigate to the active aquarium camera, capture a live frame, and return it as an image for analysis.',
-        inputSchema: { type: 'object', properties: {}, required: [] },
+          'Capture a live frame from the active camera (or from camera_id, if given) and return it as an image for analysis.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            camera_id: {
+              type: 'string',
+              description: 'Optional: snapshot this camera instead of the active one (it also becomes the active one).',
+              enum: CAMERAS.map((c) => c.id),
+            },
+          },
+          required: [],
+          additionalProperties: false,
+        },
       },
       {
         name: 'switch_camera',
@@ -90,8 +101,13 @@ export function createServer(): Server {
 
     switch (name) {
       case 'take_snapshot': {
-        const camera = findCamera(activeCameraId);
-        if (!camera) throw new Error(`Camera not found: ${activeCameraId}`);
+        // 2026-12-22: camera_id was silently ignored, so asking for the ospreys returned the otters.
+        const extra = Object.keys(args).filter((k) => k !== 'camera_id');
+        if (extra.length) throw new Error(`take_snapshot does not take: ${extra.join(', ')}. It takes only camera_id.`);
+        const wanted = (args as { camera_id?: string }).camera_id ?? activeCameraId;
+        const camera = findCamera(wanted);
+        if (!camera) throw new Error(`Unknown camera: ${wanted}`);
+        activeCameraId = camera.id;
 
         const imageData = await takeSnapshot(camera);
 

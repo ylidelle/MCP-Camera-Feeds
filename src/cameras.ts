@@ -881,7 +881,8 @@ A wild **osprey** nest built on a **barge** on the water at Port Lincoln. The st
 ### Reading the frame
 - **Date, day and time are burned into the top left** (DD-MM-YYYY Day HH:MM:SS, local time). Compare with now.
 - First look, 2026-09-27 22:21 Manila (23:51 local): night. Dark water with distant town lights, the barge deck with a rope rail and a blue light, the edge of the nest's sticks at bottom left. No osprey in view.
-- What's in the nest this season: **not yet checked.** Look in daylight before saying.
+- By day (first daylight look 2026-12-22, 16:56 local): grey-green water, moored boats, the town along the shore, the stick nest at bottom left with a hollow in the middle. No bird in view.
+- **The 2026 season failed.** Eggs laid 24 and 27 August; both parents had left them unhatched by 21 September, for the second year running (the nest's own moderator, quoted on maryannsteggles.com; causes offered as plausible, not certain). Dad still came back to sit on them into October. So an empty nest is normal until the next season; eggs came in late August this year. Visitors to watch for: **Ervie** and **Giliath**, young from earlier years.
 
 ### How this cam is captured
 There's no partner page that embeds it, and YouTube refuses a bare channel embed for this channel (**"Error 153, video player configuration error"**, seen 2026-09-27). So the tool opens the channel's **own /live page** on YouTube, the way any viewer would, and photographs the video. **A pre-roll ad could be captured instead of the nest: look at the frame before describing it.**
