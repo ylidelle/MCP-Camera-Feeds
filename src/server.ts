@@ -4,7 +4,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { CAMERAS, findCamera } from './cameras.js';
-import { takeSnapshot } from './snapshot.js';
+import { takeSnapshot, youtubeFrameAge, youtubeRecording } from './snapshot.js';
 import { getObservations, makeObservation } from './observations.js';
 
 // Module-level so the active camera persists across stateless HTTP requests
@@ -110,12 +110,21 @@ export function createServer(): Server {
         activeCameraId = camera.id;
 
         const imageData = await takeSnapshot(camera);
+        const age = youtubeFrameAge.get(camera.id);
+        const ageLine =
+          age === undefined
+            ? ''
+            : youtubeRecording.has(camera.id) && age === null
+              ? "\n\n🎞️ RECORDING, NOT LIVE: YouTube says this video is not a live stream. Do not describe it as happening now."
+              : age === null
+              ? "\n\n⚠️ YouTube would not say how old this frame is, so it may not be live. Check it against the local time there."
+              : `\n\n✅ YouTube's own clock: this frame was sent ${Math.round(age)} seconds before the picture was taken.`;
 
         return {
           content: [
             {
               type: 'text',
-              text: `Live snapshot from **${camera.name}** — ${new Date().toLocaleString()}\n\n${camera.info}`,
+              text: `${youtubeRecording.has(camera.id) && age === null ? 'Picture from a RECORDING on' : 'Live snapshot from'} **${camera.name}** — ${new Date().toLocaleString()}${ageLine}\n\n${camera.info}`,
             },
             { type: 'image', data: imageData, mimeType: 'image/jpeg' },
           ],

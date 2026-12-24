@@ -1,7 +1,34 @@
 import { chromium, type Browser, type Page } from 'playwright';
 import type { Camera } from './cameras.js';
 
+// What YouTube says about the last picture of each camera, for the card. Age in seconds; null = the player would not
+// say; absent = not a YouTube cam. `youtubeRecording` holds cams whose last picture came from a video YouTube marks
+// as NOT live: on 2026-12-24 Brooks Falls gave a bear in bright green summer grass on Christmas Eve in Alaska,
+// because off season those pages play highlights.
+export const youtubeFrameAge = new Map<string, number | null>();
+export const youtubeRecording = new Set<string>();
+
+async function noteFrameSource(page: Page, camera: Camera): Promise<void> {
+  const seen = await page
+    .evaluate(() => {
+      const m = document.querySelector('#movie_player') as unknown as {
+        getProgressState?: () => { ingestionTime?: number };
+        getVideoData?: () => { isLive?: boolean; title?: string };
+      } | null;
+      const sent = m?.getProgressState?.()?.ingestionTime;
+      const data = m?.getVideoData?.();
+      // An empty player also answers isLive: false. Only a player with a titled video in it can be a recording.
+      return { age: sent ? Date.now() / 1000 - sent : null, isLive: data?.title ? data.isLive : undefined };
+    })
+    .catch(() => ({ age: null, isLive: undefined }));
+  youtubeFrameAge.set(camera.id, seen.age);
+  if (seen.isLive === false) youtubeRecording.add(camera.id);
+}
+
 export async function takeSnapshot(camera: Camera): Promise<string> {
+  // Never let an earlier picture's answer vouch for this one.
+  youtubeFrameAge.delete(camera.id);
+  youtubeRecording.delete(camera.id);
   const browser = await chromium.launch({ headless: true });
   try {
     switch (camera.strategy) {
@@ -128,7 +155,20 @@ async function snapshotVideoElement(browser: Browser, camera: Camera, url: strin
     )
     .catch(() => {}); // fall through — a stalled cam still gets its best-effort frame
 
+  // The Australian nests open YouTube's own /live page here, not the embed, so they need the same check.
+  const onYouTube = /(^|\.)youtube\.com$/.test(new URL(url).hostname);
+  if (onYouTube) {
+    // A channel with nothing on air still shows a page. On 2026-12-24 the Melbourne falcons (season over) came back
+    // as a picture of "This channel doesn't have any content", labelled live.
+    const playing = await page.evaluate(() =>
+      [...document.querySelectorAll('video')].some((v) => !v.paused && v.readyState >= 2 && v.currentTime > 0.5));
+    if (!playing) {
+      throw new Error(`${camera.name}: nothing is playing on ${url}. The channel is probably not streaming right now (nest cams stop between seasons). Refusing to return a picture of the web page.`);
+    }
+    await goToLiveEnd(page, camera);
+  }
   await page.waitForTimeout(camera.bufferMs ?? 5000);
+  if (onYouTube) await noteFrameSource(page, camera);
 
   const videos = page.locator('video');
   const count = await videos.count();
@@ -407,6 +447,7 @@ async function captureEmbed(page: Page, camera: Camera, embedUrl: string, requir
   await goToLiveEnd(page, camera);
 
   await page.waitForTimeout(camera.bufferMs ?? 8000);
+  await noteFrameSource(page, camera);
 
   const buffer = await video.screenshot({ type: 'jpeg', quality: 75, timeout: 15000 });
   return buffer.toString('base64');
