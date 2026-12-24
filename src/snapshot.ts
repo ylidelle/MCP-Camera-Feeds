@@ -331,6 +331,33 @@ async function snapshotYouTubeEmbed(browser: Browser, camera: Camera): Promise<s
 
 // Load a YouTube embed URL, wait for real frames, screenshot the <video>. `requireLive`: refuse instead of returning a
 // best-effort frame when playback never advances (channel mode, where "not playing" usually means "not streaming").
+// "Playing" is not "live". YouTube keeps the last 12 hours of a stream and the player can start at the OLD end.
+// Measured 2026-12-24 on the places cams (Miyakojima: 2 of 4 pictures were 12 hours old; a dark beach at noon).
+// None of 28 pictures from the live cams here did it that morning, octocams included, but nothing stopped it either.
+// A player that will not say its age (recorded highlights, streams without a rewind window) is left as it was.
+async function goToLiveEnd(page: Page, camera: Camera): Promise<void> {
+  const age = () => page.evaluate(() => {
+    const m = document.querySelector('#movie_player') as unknown as { getProgressState?: () => { ingestionTime?: number } } | null;
+    const sent = m?.getProgressState?.()?.ingestionTime;
+    return sent ? Date.now() / 1000 - sent : null;
+  }).catch(() => null);
+  let a = await age();
+  for (let i = 0; i < 2 && a !== null && a > 120; i++) {
+    console.error(`[${camera.id}] frame is ${(a / 60).toFixed(0)} min old, jumping to the live end`);
+    await page.evaluate(() => {
+      const m = document.querySelector('#movie_player') as unknown as { seekToLiveHead?: () => void } | null;
+      m?.seekToLiveHead?.();
+      const v = document.querySelector('video');
+      if (v?.paused) void v.play().catch(() => {});
+    }).catch(() => {});
+    await page.waitForTimeout(6000);
+    a = await age();
+  }
+  if (a !== null && a > 120) {
+    throw new Error(`${camera.name}: the picture is ${(a / 3600).toFixed(1)} hours old and the player would not go to the live end. Refusing to return a frame.`);
+  }
+}
+
 async function captureEmbed(page: Page, camera: Camera, embedUrl: string, requireLive: boolean): Promise<string> {
   await page.goto(embedUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
@@ -376,6 +403,8 @@ async function captureEmbed(page: Page, camera: Camera, embedUrl: string, requir
   if (requireLive && !playing) {
     throw new Error(`${camera.name}: the player loaded but playback never advanced (${embedUrl}). Not live right now, or stalled. Refusing to return a frame.`);
   }
+
+  await goToLiveEnd(page, camera);
 
   await page.waitForTimeout(camera.bufferMs ?? 8000);
 
